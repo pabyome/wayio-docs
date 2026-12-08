@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>WayIO Documentation — Self-Hosted S3-Compatible Object Storage</title>
+  <meta name="description" content="Documentation for the WayIO preview container image (ghcr.io/pabyome/wayio): quick start, Docker Compose MinIO drop-in, S3 API, credentials, migration, and licence.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="index.html">
+        <span>WayIO</span>
+        <span class="badge">0.1.0-preview</span>
+      </a>
+      <nav class="primary-nav" aria-label="Primary">
+        <ul>
+          <li><a href="index.html" aria-current="page">Documentation</a></li>
+          <li><a href="license.html">Licence (v1.0)</a></li>
+          <li><a href="https://github.com/users/pabyome/packages/container/package/wayio">GHCR Package</a></li>
+          <li><a href="https://github.com/pabyome/wayio-docs/blob/main/compose.yaml">compose.yaml</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-shell page-shell--with-toc">
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#images-tags">Image tags &amp; contents</a></li>
+        <li><a href="#docker-compose">Docker Compose</a></li>
+        <li><a href="#credentials">Root credentials</a></li>
+        <li><a href="#health">Health endpoints</a></li>
+        <li><a href="#s3-compatibility">S3 API &amp; clients</a></li>
+        <li><a href="#configuration">Configuration &amp; CLI</a></li>
+        <li><a href="#migration">Migrating from MinIO</a></li>
+        <li><a href="#minio-differences">Differences from MinIO</a></li>
+        <li><a href="#open-source">Base-layer source</a></li>
+        <li><a href="#licence">Licence &amp; permissions</a></li>
+      </ul>
+    </aside>
+
+    <main class="content">
+      <div class="hero">
+        <h1 id="main-content" tabindex="-1">WayIO — S3-Compatible Object Storage</h1>
+        <p>
+          Self-hosted, S3-compatible object storage built with a Go S3 gateway and a durable Rust storage engine,
+          packaged as a single all-in-one preview container image (<code>linux/amd64</code> and <code>linux/arm64</code>)
+          designed as a drop-in replacement for single-node <code>minio/minio</code> containers.
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Pull the public preview image</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-pull" aria-label="Copy docker pull command">Copy</button>
+          </div>
+          <pre><code id="cmd-pull">docker pull ghcr.io/pabyome/wayio:preview</code></pre>
+        </div>
+        <div class="hero-meta">
+          <span class="pill">Registry: <code>ghcr.io/pabyome/wayio</code></span>
+          <span class="pill">Platforms: <code>linux/amd64</code>, <code>linux/arm64</code></span>
+          <span class="pill">Licence: <a href="license.html">WayIO Binary Licence 1.0</a></span>
+        </div>
+      </div>
+
+      <div class="callout">
+        <strong>Preview software &amp; explicit licence acceptance:</strong>
+        WayIO <code>0.1.0-preview</code> is preview software — keep independent backups of important data.
+        <code>wayio server</code> refuses to start (exit <code>2</code>) until you read the
+        <a href="license.html">WayIO Binary Licence (Preview) 1.0</a> and set <code>WAYIO_ACCEPT_LICENSE=yes</code>.
+      </div>
+
+      <section id="quick-start">
+        <h2>Quick start</h2>
+        <p>
+          Start the all-in-one server (storage engine + S3 gateway + web console) with a named volume on loopback ports
+          <code>9000</code> (S3 API) and <code>9001</code> (console):
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Docker run</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-run" aria-label="Copy docker run command">Copy</button>
+          </div>
+          <pre><code id="cmd-run">docker run -d --name wayio \
+  -p 127.0.0.1:9000:9000 \
+  -p 127.0.0.1:9001:9001 \
+  -e WAYIO_ACCEPT_LICENSE=yes \
+  -e MINIO_ROOT_USER=admin \
+  -e MINIO_ROOT_PASSWORD="$(openssl rand -base64 30)" \
+  -v wayio-data:/data \
+  ghcr.io/pabyome/wayio:preview server /data --console-address :9001</code></pre>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>What runs inside the container</h3>
+            <ul>
+              <li><code>wayio server</code> — supervisor process that generates internal mTLS material and identity key in <code>/data/.wayio</code>.</li>
+              <li><code>wayio-storage</code> — Rust storage service bound to loopback only.</li>
+              <li><code>wayio-gateway</code> — Go S3 API on <code>:9000</code> and optional web console on <code>--console-address</code>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Key rules on first run</h3>
+            <ul>
+              <li><strong>New data directory:</strong> WayIO refuses directories containing MinIO's <code>.minio.sys</code>.</li>
+              <li><strong>Password length:</strong> root password must be <strong>16–256 bytes</strong> (MinIO's 8-char default <code>minioadmin</code> is refused).</li>
+              <li><strong>Non-root uid <code>65532</code>:</strong> named volumes work automatically; for Linux bind mounts, <code>chown -R 65532:65532 DIR</code> or run with <code>--user "$(id -u):$(id -g)"</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="images-tags">
+        <h2>Image tags &amp; contents</h2>
+        <p>There is deliberately no <code>latest</code> tag while WayIO is in preview. Pin <code>0.1.0-preview</code> for repeatable deployments.</p>
+        <div tabindex="0" role="region" aria-labelledby="tags-caption" class="table-wrapper">
+          <table>
+            <caption id="tags-caption">Published container tags on ghcr.io/pabyome/wayio</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tag</th>
+                <th scope="col">Platforms</th>
+                <th scope="col">Contents</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>preview</code></th>
+                <td><code>linux/amd64</code>, <code>linux/arm64</code></td>
+                <td>Latest preview all-in-one image (distroless <code>cc-debian12:nonroot</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>0.1.0-preview</code></th>
+                <td><code>linux/amd64</code>, <code>linux/arm64</code></td>
+                <td>Pinned preview release <code>0.1.0-preview</code></td>
+              </tr>
+              <tr>
+                <th scope="row"><code>preview-source</code></th>
+                <td><code>linux/amd64</code>, <code>linux/arm64</code></td>
+                <td>Debian base-layer source packages (<code>.dsc</code> + tarballs) for GPL/LGPL compliance</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>0.1.0-preview-source</code></th>
+                <td><code>linux/amd64</code>, <code>linux/arm64</code></td>
+                <td>Debian base-layer source packages matching <code>0.1.0-preview</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="docker-compose">
+        <h2>Docker Compose (MinIO drop-in)</h2>
+        <p>
+          An existing <code>minio/minio</code> Compose service switches to WayIO by changing <code>image:</code>,
+          pointing <code>volumes:</code> to a fresh directory/volume, using a 16+ byte password, and setting
+          <code>WAYIO_ACCEPT_LICENSE: "yes"</code>:
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>compose.yaml</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-compose" aria-label="Copy Docker Compose YAML">Copy</button>
+          </div>
+          <pre><code id="cmd-compose">services:
+  wayio:
+    image: ghcr.io/pabyome/wayio:preview
+    command: server /data --console-address ":9001"
+    user: "${WAYIO_UID:-65532}:${WAYIO_GID:-65532}"
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      WAYIO_ACCEPT_LICENSE: "yes"
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set a 16+ byte password}
+    volumes:
+      - wayio-data:/data
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  wayio-data: {}</code></pre>
+        </div>
+      </section>
+
+      <section id="credentials">
+        <h2>Root credentials</h2>
+        <p>
+          Root credentials can be supplied via environment variables or Docker secret files (<code>*_FILE</code>), resolved in precedence order:
+        </p>
+        <div tabindex="0" role="region" aria-labelledby="creds-caption" class="table-wrapper">
+          <table>
+            <caption id="creds-caption">Root credential environment variables (highest precedence first)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Variables</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>WAYIO_ROOT_USER</code> / <code>WAYIO_ROOT_PASSWORD</code></th>
+                <td>Native WayIO names (also <code>*_FILE</code> variants)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>MINIO_ROOT_USER</code> / <code>MINIO_ROOT_PASSWORD</code></th>
+                <td>MinIO drop-in names (also <code>*_FILE</code> variants)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>MINIO_ACCESS_KEY</code> / <code>MINIO_SECRET_KEY</code></th>
+                <td>Legacy MinIO names (accepted with a deprecation warning)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>Username:</strong> 3–128 alphanumeric characters (<code>[A-Za-z0-9]</code>).</li>
+          <li><strong>Password:</strong> 16–256 bytes with no control characters.</li>
+          <li><strong>Auto-generated credential:</strong> leave both unset on first start and WayIO generates a root key pair in <code>/data/.wayio/credentials</code> (mode <code>0600</code>). Print it anytime with:</li>
+        </ul>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Print auto-generated root credential</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-creds" aria-label="Copy print credentials command">Copy</button>
+          </div>
+          <pre><code id="cmd-creds">docker exec wayio wayio dev credentials --out /data/.wayio/credentials --print</code></pre>
+        </div>
+      </section>
+
+      <section id="health">
+        <h2>Health endpoints</h2>
+        <p>
+          The image ships with a built-in Docker <code>HEALTHCHECK</code> probing <code>/minio/health/live</code>.
+          Unauthenticated path-style <code>GET</code> and <code>HEAD</code> probes are served on the S3 listener:
+        </p>
+        <div tabindex="0" role="region" aria-labelledby="health-caption" class="table-wrapper">
+          <table>
+            <caption id="health-caption">MinIO-compatible health probes on the S3 port</caption>
+            <thead>
+              <tr>
+                <th scope="col">Endpoint</th>
+                <th scope="col">Behaviour</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><code>GET/HEAD /minio/health/live</code></th>
+                <td><code>200</code> while the gateway is serving requests</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>GET/HEAD /minio/health/ready</code></th>
+                <td><code>200</code> when storage is connected and serving; <code>503</code> otherwise</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>GET/HEAD /minio/health/cluster</code></th>
+                <td>Same as <code>ready</code> (<code>?maintenance=true</code> returns <code>412</code> on single-node)</td>
+              </tr>
+              <tr>
+                <th scope="row"><code>GET/HEAD /minio/health/cluster/read</code></th>
+                <td>Same as <code>ready</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Authenticated requests to a bucket literally named <code>minio</code> still reach the S3 API normally.
+        </p>
+      </section>
+
+      <section id="s3-compatibility">
+        <h2>S3 API &amp; client compatibility</h2>
+        <p>
+          WayIO implements the core S3 REST API with AWS Signature Version 4 (path-style and virtual-hosted style),
+          tested against AWS CLI v2, Python <code>boto3</code>, AWS SDK for JavaScript v3, and Laravel/Flysystem:
+        </p>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Supported S3 capabilities</h3>
+            <ul>
+              <li>Buckets, policies, CORS, versioning, tagging, ABAC, quotas, server access logging</li>
+              <li>Put/Get/Head/Delete/Copy, range reads, conditional headers, batch DeleteObjects</li>
+              <li>Multipart uploads (up to 10,000 parts, CRC32/CRC32C/CRC64NVME/SHA1/SHA256 checksums)</li>
+              <li>Object Lock, encryption at rest &amp; SSE-C, lifecycle rules, S3 Select (CSV/JSON/Parquet)</li>
+              <li>Application keys &amp; IAM policies, presigned URLs, browser POST uploads</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Useful flags for MinIO clients</h3>
+            <ul>
+              <li><code>WAYIO_GATEWAY_S3_IGNORE_CANNED_ACLS=true</code> — ignore legacy <code>x-amz-acl</code> upload headers</li>
+              <li><code>WAYIO_GATEWAY_S3_ALLOW_BUCKET_POLICY_WITHOUT_CHECKSUM=true</code> — for <code>mc anonymous set</code></li>
+              <li><code>WAYIO_GATEWAY_S3_ALLOW_SIGV2_PRESIGNED=true</code> — allow SigV2 presigned GET/HEAD links</li>
+              <li><code>WAYIO_GATEWAY_S3_ALLOW_UNSIGNED_PAYLOAD_WITHOUT_TLS=true</code> — plain HTTP <code>UNSIGNED-PAYLOAD</code> (dev only)</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="configuration">
+        <h2>Configuration &amp; CLI</h2>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Server flags</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-cli" aria-label="Copy server command usage">Copy</button>
+          </div>
+          <pre><code id="cmd-cli">wayio server DATA-DIR [--address :9000] [--console-address :9001] [--ops-address ADDR]
+             [--start-timeout 60s] [--stop-timeout 15s]
+wayio server healthcheck [--url http://127.0.0.1:9000/minio/health/live] [--timeout 3s]</code></pre>
+        </div>
+        <p>
+          Both services accept <code>WAYIO_GATEWAY_*</code> and <code>WAYIO_STORAGE_*</code> environment variables:
+        </p>
+        <ul>
+          <li><code>WAYIO_GATEWAY_LOG_LEVEL=debug</code> — increase gateway log verbosity</li>
+          <li><code>WAYIO_GATEWAY_S3_DOMAINS=s3.example.com</code> — enable virtual-hosted-style bucket addressing</li>
+          <li><code>WAYIO_GATEWAY_S3_REGION=us-east-1</code> — default S3 region</li>
+          <li><code>WAYIO_GATEWAY_S3_TLS_CERT_FILE</code> / <code>_KEY_FILE</code> — terminate HTTPS on the S3 listener</li>
+          <li><code>WAYIO_STORAGE_CAPACITY_MIN_FREE_BYTES=64MiB</code> — lower free-space reserve on small disks (default <code>256MiB</code>)</li>
+        </ul>
+      </section>
+
+      <section id="migration">
+        <h2>Migrating existing MinIO data</h2>
+        <p>
+          Keep MinIO running on its existing directory, start WayIO on a new volume/port, and copy buckets over S3 using the built-in CLI:
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Resumable S3 migration</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-migrate" aria-label="Copy migration commands">Copy</button>
+          </div>
+          <pre><code id="cmd-migrate">export WAYIO_SOURCE_ENDPOINT=http://127.0.0.1:9000
+export WAYIO_SOURCE_ACCESS_KEY_ID=minioadmin
+export WAYIO_SOURCE_SECRET_ACCESS_KEY=...
+export WAYIO_TARGET_ENDPOINT=http://127.0.0.1:9100
+export WAYIO_TARGET_ACCESS_KEY_ID=admin
+export WAYIO_TARGET_SECRET_ACCESS_KEY=...
+
+wayio migrate plan
+wayio migrate sync --bucket my-bucket --state-dir ./migration/my-bucket
+wayio migrate verify --bucket my-bucket</code></pre>
+        </div>
+      </section>
+
+      <section id="minio-differences">
+        <h2>Differences from MinIO</h2>
+        <div tabindex="0" role="region" aria-labelledby="diff-caption" class="table-wrapper">
+          <table>
+            <caption id="diff-caption">Key behavioural differences when swapping from minio/minio</caption>
+            <thead>
+              <tr>
+                <th scope="col">Area</th>
+                <th scope="col">MinIO</th>
+                <th scope="col">WayIO (<code>wayio server</code>)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Licence switch</th>
+                <td>None</td>
+                <td>Requires <code>WAYIO_ACCEPT_LICENSE=yes</code></td>
+              </tr>
+              <tr>
+                <th scope="row">On-disk format</th>
+                <td><code>.minio.sys</code>, <code>xl.meta</code></td>
+                <td>WayIO store in <code>/data/store</code> (MinIO dirs refused; migrate over S3)</td>
+              </tr>
+              <tr>
+                <th scope="row">Root password</th>
+                <td>8+ characters</td>
+                <td>16–256 bytes</td>
+              </tr>
+              <tr>
+                <th scope="row">Admin &amp; keys</th>
+                <td><code>mc admin</code></td>
+                <td><code>wayio admin</code> CLI (e.g. <code>wayio admin key create</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">Metrics</th>
+                <td><code>/minio/v2/metrics/*</code> on S3 port</td>
+                <td>Prometheus <code>/metrics</code> on loopback ops endpoint (<code>--ops-address</code>)</td>
+              </tr>
+              <tr>
+                <th scope="row">TLS certificates</th>
+                <td><code>--certs-dir</code></td>
+                <td><code>WAYIO_GATEWAY_S3_TLS_CERT_FILE</code> / <code>_KEY_FILE</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="open-source">
+        <h2>Base-layer open-source notices</h2>
+        <p>
+          Third-party licence notices are bundled in the container at <code>/usr/share/wayio/THIRD_PARTY_NOTICES.txt</code>.
+          The complete corresponding source code of the Debian base-layer packages (including glibc under LGPL and GCC runtime libraries under GPL with the runtime exception) is published alongside every release tag as <code>&lt;tag&gt;-source</code>:
+        </p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>Extract base-layer Debian source packages</span>
+            <button type="button" class="copy-btn" data-copy-target="cmd-source" aria-label="Copy source extraction command">Copy</button>
+          </div>
+          <pre><code id="cmd-source">docker create --name wayio-src ghcr.io/pabyome/wayio:preview-source x
+docker cp wayio-src:/source ./wayio-base-source
+docker rm wayio-src</code></pre>
+        </div>
+      </section>
+
+      <section id="licence">
+        <h2>Licence &amp; permissions</h2>
+        <p>
+          WayIO is distributed in compiled form under the <a href="license.html">WayIO Binary Licence (Preview) 1.0</a>
+          (<code>LicenseRef-WayIO-Binary-Licence-1.0</code>). In summary:
+        </p>
+        <ul>
+          <li><strong>Permitted:</strong> free to download and run on any number of machines, including commercially and in production, as the storage back end of your own websites, applications, and services.</li>
+          <li><strong>Not permitted without prior written permission:</strong> redistributing, modifying, rebranding, extracting components separately, bypassing technical controls, or offering WayIO as a hosted <strong>Storage Service</strong> where third parties store their own data using their own buckets or credentials.</li>
+          <li><strong>Permissions &amp; enquiries:</strong> contact Paul Abayome at <a href="mailto:pabyome@gmail.com">pabyome@gmail.com</a>.</li>
+        </ul>
+        <p><a href="license.html">Read the full WayIO Binary Licence (Preview) 1.0 →</a></p>
+      </section>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Copyright &copy; 2026 Paul Abayome. All rights reserved.</span>
+      <span>
+        <a href="license.html">WayIO Binary Licence 1.0</a> ·
+        <a href="https://github.com/users/pabyome/packages/container/package/wayio">GHCR Package</a> ·
+        <a href="mailto:pabyome@gmail.com">pabyome@gmail.com</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

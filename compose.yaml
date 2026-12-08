@@ -1,0 +1,30 @@
+# WayIO — Ready-to-run Docker Compose (MinIO drop-in)
+#
+# Quick start:
+#   WAYIO_ACCEPT_LICENSE=yes \
+#   MINIO_ROOT_USER=admin \
+#   MINIO_ROOT_PASSWORD="$(openssl rand -base64 30)" \
+#   docker compose up -d --wait
+#
+# Docs:    https://pabyome.github.io/wayio-docs/
+# Licence: https://pabyome.github.io/wayio-docs/license.html
+
+services:
+  wayio:
+    image: ghcr.io/pabyome/wayio:preview
+    command: server /data --console-address ":9001"
+    user: "${WAYIO_UID:-65532}:${WAYIO_GID:-65532}"
+    ports:
+      - "${WAYIO_S3_BIND:-127.0.0.1}:${WAYIO_S3_PORT:-9000}:9000"
+      - "${WAYIO_CONSOLE_BIND:-127.0.0.1}:${WAYIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      WAYIO_ACCEPT_LICENSE: ${WAYIO_ACCEPT_LICENSE:-}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    volumes:
+      - ${WAYIO_DATA:-wayio-data}:/data
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+volumes:
+  wayio-data: {}

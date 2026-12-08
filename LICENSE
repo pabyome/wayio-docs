@@ -1,0 +1,171 @@
+WayIO Binary Licence (Preview)
+Version 1.0, 3 December 2026
+SPDX identifier: LicenseRef-WayIO-Binary-Licence-1.0
+
+Copyright (c) 2026 Paul Abayome. All rights reserved.
+
+This licence covers the WayIO software that Paul Abayome ("we", "us") distributes in
+compiled form: the container images published at ghcr.io/pabyome/wayio, the programs they
+contain (wayio, wayio-gateway and wayio-storage), the compiled web console, and the
+accompanying documentation (together, the "Software"). The source code of the Software is
+proprietary and is not licensed to you.
+
+By downloading, installing or running the Software you accept this licence for yourself and,
+if you act for an organisation, for that organisation (and you confirm that you are
+authorised to do so). If you do not accept it, you have no right to use the Software.
+
+1. Permission to use
+
+   We grant you a worldwide, royalty-free, non-exclusive, non-transferable licence to
+   download, install and run the Software, for any purpose, including commercial and
+   production use, on any number of machines, subject to section 3. Your employees and
+   contractors may do so on your behalf, and you are responsible for their compliance with
+   this licence. Any use outside this section 1, including anything section 3 lists, is not
+   licensed.
+
+2. Copies
+
+   You may make the copies you need to exercise section 1, including keeping the unmodified
+   container image in a private registry or cache for your own organisation, and backups.
+   Publishing instructions, scripts, Compose files, charts or similar that make others
+   download the Software directly from our official registry is not distribution.
+
+3. What this licence does not permit
+
+   This licence does not permit, and you must not:
+
+   (a) distribute, publish, sell, rent, lease, lend or sublicense the Software, or make it
+       available for others to download, except as section 2 allows;
+   (b) modify the Software or create derivative works of it (configuring the Software and
+       storing data with it are not modifications);
+   (c) reverse engineer, decompile or disassemble the Software, or attempt to derive its
+       source code, except as the last paragraph of this section allows;
+   (d) remove, alter or obscure any licence, copyright or other notice in the Software;
+   (e) offer a Storage Service, or offer the Software to third parties as a hosted or
+       managed service, without our prior written permission;
+   (f) extract, copy or use any component of the Software (including any program, the
+       compiled web console and its assets, and any library, image or text) separately from
+       the Software as we distribute it, or incorporate any component into other software;
+   (g) rebrand or white-label the Software, including by replacing or hiding its name, logos
+       or attribution in its console, documentation or interfaces, or present the Software
+       or any part of it as your own work or anyone else's (using branding or configuration
+       options that we provide is not rebranding);
+   (h) work around any technical limitation, licence key or usage control in the Software,
+       or enable features that we have disabled.
+
+   A "Storage Service" is a product or service, paid or free, through which anyone other
+   than you and your employees and contractors acting for you can store, retrieve or manage
+   data of their choosing through the S3-compatible API, web console or administrative
+   interfaces of the Software, or an interface that substantially reproduces any of them,
+   using buckets, access keys, accounts or other credentials that they create, control or
+   are issued for their own use.
+
+   You may use the Software as the storage back end of your own websites, applications and
+   services, including ones that your customers and other end users use, provided that they
+   store and retrieve data only through the features of your website, application or
+   service. Issuing pre-signed URLs, temporary or narrowly scoped access, or public read
+   access for the purposes of your website, application or service does not by itself
+   create a Storage Service. Running the unmodified Software alongside your own software,
+   for example with Docker Compose or Kubernetes, and using its APIs is not incorporation
+   under (f).
+
+   Nothing in this licence restricts anything that you may do under a law that cannot be
+   excluded by contract, including making a necessary back-up copy, decompiling the
+   Software to achieve interoperability where the statutory conditions are met, and
+   observing, studying or testing the Software while running it (in the United Kingdom,
+   sections 50A, 50B, 50BA and 296A of the Copyright, Designs and Patents Act 1988; in
+   Nigeria, section 20 of the Copyright Act 2022). Interoperability information is
+   available on request at the address in section 12.
+
+4. Ownership and feedback
+
+   The Software is licensed, not sold. We and our licensors keep all right, title and
+   interest in it, including all intellectual property rights. We reserve every right that
+   this licence does not expressly grant you. If you give us feedback or suggestions, we may
+   use them for any purpose without obligation to you.
+
+5. Third-party components
+
+   The Software includes third-party components that are licensed to you under their own
+   licences, which are listed with their notices in THIRD_PARTY_NOTICES.txt (in the image:
+   /usr/share/wayio/), together with where the source code of the container base layer's
+   packages is available; the copyright files of those packages are in
+   /usr/share/doc/*/copyright. Nothing in this licence limits the rights those licences
+   grant for those components. Where a third-party licence requires us to permit something
+   that section 3 forbids (for example, the GNU Lesser General Public License, which covers
+   the GNU C Library in the base layer, requires permitting modification for your own use
+   and reverse engineering to debug such modifications), section 3 does not apply to the
+   extent that licence requires.
+
+6. Preview software and no warranty
+
+   The Software is a preview, provided free of charge and "as is". It may contain defects,
+   behave differently from its documentation, change incompatibly between versions, and lose
+   or corrupt data; keep independent backups of anything you store with it. To the fullest
+   extent permitted by law, we exclude all warranties, conditions and other terms, whether
+   express or implied by statute, common law or otherwise, including as to satisfactory
+   quality, fitness for purpose, accuracy, non-infringement and uninterrupted or loss-free
+   operation. This section is subject to section 7.3.
+
+7. Limitation of liability
+
+   7.1 Subject to section 7.3, we are not liable, whether in contract, tort (including
+       negligence), breach of statutory duty or otherwise, for any loss of profits, revenue,
+       business, goodwill or anticipated savings; loss or corruption of data or the cost of
+       restoring it; business interruption; or any indirect or consequential loss, arising
+       out of or in connection with the Software or this licence.
+   7.2 Subject to section 7.3, our total liability arising out of or in connection with the
+       Software or this licence is limited to one hundred pounds sterling (GBP 100).
+   7.3 Nothing in this licence excludes or limits liability for death or personal injury
+       caused by negligence, for fraud or fraudulent misrepresentation, or any other
+       liability that cannot lawfully be excluded or limited. If you are a consumer, your
+       statutory rights are unaffected.
+
+8. Trademarks
+
+   This licence grants no right to use the name WayIO or any logo, except to identify the
+   Software truthfully.
+
+9. Termination
+
+   If you breach this licence, your use is not licensed and this licence ends
+   automatically. If we notify you of a breach and you stop it within 30 days of receiving
+   our notice, your licence is reinstated, unless you breached this licence before and were
+   reinstated; a later breach ends it permanently. When this licence ends you must stop
+   using the Software and delete your copies; any further use is unlicensed and infringes
+   our copyright. Termination does not affect rights and remedies that have already arisen.
+   Sections 4 to 12 survive termination. Later versions of the Software may come with a
+   different licence; this licence continues to apply to the versions distributed with it.
+
+10. Governing law and courts
+
+   10.1 This licence, and any dispute or claim (including any non-contractual dispute or
+        claim) arising out of or in connection with it, its formation or the Software, are
+        governed by the law of England and Wales. Infringement of intellectual property
+        rights is governed by the law of the country where protection is claimed.
+   10.2 The courts of England and Wales and the courts of the Federal Republic of Nigeria
+        (including the Federal High Court) each have non-exclusive jurisdiction to settle
+        any such dispute or claim, and you and we each submit to the jurisdiction of both.
+   10.3 We may also bring proceedings, including for an injunction or other interim relief,
+        in any other court of competent jurisdiction.
+   10.4 If you are a consumer, you keep the mandatory protections of the law of the country
+        where you live.
+
+11. General
+
+   11.1 If any provision of this licence is invalid or unenforceable, it applies with the
+        minimum change needed to make it valid, and the rest of this licence is unaffected.
+   11.2 This licence is the entire agreement between you and us about the Software.
+   11.3 A delay or failure to enforce any right is not a waiver of it.
+   11.4 We may transfer our rights and obligations under this licence; you may not transfer
+        yours.
+   11.5 No one other than you and us may enforce this licence, including under the
+        Contracts (Rights of Third Parties) Act 1999.
+   11.6 You must comply with the export control and sanctions laws that apply to you.
+
+12. Contact
+
+   Notices, requests for permission (for example, to offer a Storage Service), requests for
+   interoperability information and requests under the written source-code offer in
+   THIRD_PARTY_NOTICES.txt go to: Paul Abayome, No 18 Temidire, Ologunerun, Ibadan, Nigeria;
+   pabyome@gmail.com.
